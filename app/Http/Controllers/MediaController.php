@@ -112,6 +112,7 @@ class MediaController extends Controller
      */
     public function update(Request $request, Media $media)
     {
+        abort_if($media->isChapterIndex(), 404);
         $request->validate([
             'alt_text' => 'nullable|string|max:255',
             'is_featured' => 'nullable|boolean',
@@ -123,7 +124,7 @@ class MediaController extends Controller
 
         // If setting as featured, unfeature all other media
         if ($request->input('is_featured')) {
-            Media::where('item_id', $media->item_id)
+            Media::withoutChapterIndexes()->where('item_id', $media->item_id)
                 ->update(['is_featured' => false]);
         }
 
@@ -173,6 +174,7 @@ class MediaController extends Controller
      */
     public function destroy(Media $media)
     {
+        abort_if($media->isChapterIndex(), 404);
         $item = $media->item;
 
         // Delete file from storage
@@ -200,7 +202,7 @@ class MediaController extends Controller
         $mediaIds = $request->input('order');
 
         foreach ($mediaIds as $index => $mediaId) {
-            Media::where('id', $mediaId)
+            Media::withoutChapterIndexes()->where('id', $mediaId)
                 ->where('item_id', $item->id)
                 ->update(['sort_order' => $index]);
         }

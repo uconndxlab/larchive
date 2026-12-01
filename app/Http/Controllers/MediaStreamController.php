@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Media;
 use App\Services\TranscriptStorage;
+use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MediaStreamController extends Controller
 {
@@ -16,7 +16,9 @@ class MediaStreamController extends Controller
      */
     public function stream(Request $request, Media $media)
     {
+        abort_if($media->isChapterIndex() || ! $media->item, 404);
         Gate::authorize('view', $media->item);
+        abort_unless($media->isVisibleTo($request->user()), 403);
 
         // Check if file exists
         $path = $media->path;
@@ -29,9 +31,17 @@ class MediaStreamController extends Controller
             abort_unless($request->user(), 401);
         }
         $disk = $isTranscript ? TranscriptStorage::diskFor($path) : Storage::disk('public');
-        
+        if (! $isTranscript && ! $disk->exists($path) && config('media.disk', 'public') !== 'public') {
+            $disk = Storage::disk(config('media.disk'));
+            $path = $media->path;
+        }
+
         if (!$disk->exists($path)) {
             abort(404, 'Media file not found');
+        }
+
+        if ($disk instanceof AwsS3V3Adapter) {
+            return $this->streamObject($request, $disk, $path, $media);
         }
 
         $fullPath = $disk->path($path);
@@ -87,6 +97,56 @@ class MediaStreamController extends Controller
         ]);
     }
 
+    private function streamObject(Request $request, AwsS3V3Adapter $disk, string $path, Media $media)
+    {
+        $range = $request->header('Range');
+        $parameters = ['Bucket' => $disk->getConfig()['bucket'], 'Key' => $disk->path($path)];
+        $headers = [
+            'Content-Type' => $media->mime_type,
+            'Accept-Ranges' => 'bytes',
+            'Cache-Control' => 'private, no-store',
+        ];
+        abort_if($range && ! preg_match('/\Abytes=(?:[0-9]+-[0-9]*|-[0-9]+)\z/', $range), 416);
+        if ($range) {
+            $parameters['Range'] = $range;
+        }
+
+        $client = $disk->getClient();
+        $head = $request->isMethod('HEAD');
+        try {
+            $object = $head
+                ? $client->headObject($parameters)
+                : $client->getObject($parameters + ['@http' => ['stream' => true]]);
+        } catch (\Aws\S3\Exception\S3Exception $exception) {
+            if ($exception->getStatusCode() === 416) {
+                return response('', 416, $headers + ['Content-Range' => 'bytes */'.$disk->size($path)]);
+            }
+
+            throw $exception;
+        }
+
+        $headers['Content-Length'] = $object['ContentLength'];
+        $contentRange = $object['ContentRange'] ?? null;
+        if ($contentRange) {
+            $headers['Content-Range'] = $contentRange;
+        }
+        $status = $contentRange ? 206 : 200;
+        if ($head) {
+            return response('', $status, $headers);
+        }
+
+        return response()->stream(function () use ($object) {
+            $body = $object['Body'];
+            try {
+                while (! $body->eof() && ($chunk = $body->read(65536)) !== '') {
+                    echo $chunk;
+                }
+            } finally {
+                $body->close();
+            }
+        }, $status, $headers);
+    }
+
     /**
      * Serve a VTT file with proper UTF-8 headers.
      */
@@ -102,8 +162,9 @@ class MediaStreamController extends Controller
             })
             ->first();
 
-        if ($media) {
+        if ($media && ! $media->isChapterIndex() && $media->item) {
             Gate::authorize('view', $media->item);
+            abort_unless($media->isVisibleTo(request()->user()), 403);
         } else {
             abort(404, 'VTT file not found');
         }

@@ -256,7 +256,7 @@ class ItemController extends Controller
             'extra' => 'nullable|json',
             // Featured image upload and removal
             'featured_image' => 'nullable|image|max:10240',
-            'existing_featured_image_id' => 'nullable|exists:media,id',
+            'existing_featured_image_id' => ['nullable', Rule::exists('media', 'id')->whereNull('chapter_recording_id')],
             'remove_featured_image' => 'nullable|boolean',
             // Transcript upload (optional, for audio/video types)
             'transcript' => 'nullable|file|mimes:xml,txt,vtt,srt,pdf,doc,docx|max:10240',

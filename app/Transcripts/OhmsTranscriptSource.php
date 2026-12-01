@@ -15,6 +15,7 @@ class OhmsTranscriptSource implements TranscriptSource
 {
     protected array $segments = [];
     protected ?string $vttPath = null;
+    protected ?string $fullText = null;
 
     public function __construct(protected Item|Media $source)
     {
@@ -29,6 +30,11 @@ class OhmsTranscriptSource implements TranscriptSource
     public function segments(): array
     {
         return $this->segments;
+    }
+
+    public function fullText(): ?string
+    {
+        return $this->fullText;
     }
 
     public function getVttPath(): ?string
@@ -104,6 +110,8 @@ class OhmsTranscriptSource implements TranscriptSource
             return;
         }
 
+        $record = $xml->record ?? $xml;
+        $this->fullText = $this->getString($record->transcript ?? $xml->transcript ?? null);
         $this->segments = $this->parseSegments($xml);
     }
 
@@ -117,6 +125,7 @@ class OhmsTranscriptSource implements TranscriptSource
         if (!empty($this->source->ohms_json['segments'])) {
             // Legacy: segments already parsed in ohms_json
             $this->segments = $this->convertLegacySegments($this->source->ohms_json['segments']);
+            $this->fullText = $this->source->ohms_json['transcript'] ?? null;
             return null;
         }
 

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\Media;
 use App\Models\Term;
-use App\Services\TranscriptStorage;
 use Illuminate\Http\Request;
 
 class ItemApiController extends Controller
@@ -41,7 +40,7 @@ class ItemApiController extends Controller
                     'slug' => $term->slug,
                 ])->values()->all(),
                 'transcript' => ($item->transcript && $item->transcript->item_id === $item->id
-                    && $this->mediaVisible($item->transcript, $request)) ? [
+                    && ! $item->transcript->isChapterIndex() && $item->transcript->isVisibleTo($request->user())) ? [
                         'id' => $item->transcript?->id,
                         'format' => $item->transcript?->format,
                     ] : null,
@@ -73,13 +72,11 @@ class ItemApiController extends Controller
             ], 404);
         }
 
-        abort_unless($transcript->item_id === $item->id && $this->mediaVisible($transcript, $request), 404);
+        abort_unless($transcript->item_id === $item->id && ! $transcript->isChapterIndex() && $transcript->isVisibleTo($user), 404);
         // All recordings belonging to this item are returned; no arbitrary primary
         // recording is inferred for interviews with multiple tracks or versions.
         $recordings = $item->media()->orderBy('id')->get()
-            ->filter(fn (Media $media) => ! TranscriptStorage::isTranscript($media)
-                && (str_starts_with($media->mime_type, 'audio/') || str_starts_with($media->mime_type, 'video/'))
-                && $this->mediaVisible($media, $request))
+            ->filter(fn (Media $media) => $media->isRecording() && $media->isVisibleTo($user))
             ->map(fn (Media $media) => [
                 'media_id' => $media->id,
                 'mime_type' => $media->mime_type,
@@ -96,15 +93,6 @@ class ItemApiController extends Controller
             'segments' => $transcript->transcript_segments ?? [],
             'recordings' => $recordings,
         ], 200, ['Cache-Control' => 'private, no-store'], JSON_INVALID_UTF8_SUBSTITUTE);
-    }
-
-    private function mediaVisible(Media $media, Request $request): bool
-    {
-        $visibility = $media->metadata['visibility'] ?? 'public';
-
-        return $request->user()?->isAdmin()
-            || $visibility === 'public'
-            || ($visibility === 'authenticated' && $request->user() !== null);
     }
 
     public function keywords(Request $request)

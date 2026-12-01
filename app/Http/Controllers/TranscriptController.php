@@ -11,8 +11,9 @@ class TranscriptController extends Controller
 {
     public function download(Media $media)
     {
-        abort_unless(TranscriptStorage::isTranscript($media), 404);
+        abort_unless(! $media->isChapterIndex() && TranscriptStorage::isTranscript($media) && $media->item, 404);
         Gate::authorize('view', $media->item);
+        abort_unless($media->isVisibleTo(request()->user()), 403);
         $disk = TranscriptStorage::diskFor($media->path);
         abort_unless($disk->exists($media->path), 404);
 
@@ -24,8 +25,9 @@ class TranscriptController extends Controller
 
     public function captions(Media $media)
     {
-        abort_unless(TranscriptStorage::isTranscript($media), 404);
+        abort_unless(! $media->isChapterIndex() && TranscriptStorage::isTranscript($media) && $media->item, 404);
         Gate::authorize('view', $media->item);
+        abort_unless($media->isVisibleTo(request()->user()), 403);
         $path = TranscriptSourceFactory::create($media)?->getVttPath();
         abort_unless($path, 404);
         $disk = TranscriptStorage::diskFor($path);

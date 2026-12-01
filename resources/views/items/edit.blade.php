@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
+@php($showMediaTab = $errors->getBag('chapterIndex')->any() || session()->has('chapterIndexStatus'))
 <div class="container-fluid">
     <div class="row mb-3">
         <div class="col">
@@ -35,14 +36,14 @@
             {{-- Nav Tabs --}}
             <ul class="nav nav-tabs mb-3" id="itemEditTabs" role="tablist">
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details"
-                        type="button" role="tab" aria-controls="details" aria-selected="true">
+                    <button @class(['nav-link', 'active' => ! $showMediaTab]) id="details-tab" data-bs-toggle="tab" data-bs-target="#details"
+                        type="button" role="tab" aria-controls="details" aria-selected="{{ $showMediaTab ? 'false' : 'true' }}">
                         Item Details
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" id="media-tab" data-bs-toggle="tab" data-bs-target="#media" type="button"
-                        role="tab" aria-controls="media" aria-selected="false">
+                    <button @class(['nav-link', 'active' => $showMediaTab]) id="media-tab" data-bs-toggle="tab" data-bs-target="#media" type="button"
+                        role="tab" aria-controls="media" aria-selected="{{ $showMediaTab ? 'true' : 'false' }}">
                         Media & Transcripts
                     </button>
                 </li>
@@ -51,7 +52,7 @@
             {{-- Tab Content --}}
             <div class="tab-content" id="itemEditTabsContent">
                 {{-- Item Details Tab --}}
-                <div class="tab-pane fade show active" id="details" role="tabpanel" aria-labelledby="details-tab">
+                <div @class(['tab-pane fade', 'show active' => ! $showMediaTab]) id="details" role="tabpanel" aria-labelledby="details-tab">
                     {{-- Main Item Edit Form --}}
                     <form id="item-edit-form" action="{{ route('items.update', $item) }}" method="POST"
                         enctype="multipart/form-data">
@@ -78,7 +79,7 @@
                 </div>
 
                 {{-- Media & Transcripts Tab --}}
-                <div class="tab-pane fade" id="media" role="tabpanel" aria-labelledby="media-tab">
+                <div @class(['tab-pane fade', 'show active' => $showMediaTab]) id="media" role="tabpanel" aria-labelledby="media-tab">
 
                     @include('items._unattached_uploads')
 

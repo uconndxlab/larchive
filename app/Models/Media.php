@@ -6,8 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class Media extends Model
 {
+    protected $hidden = ['chapter_recording_id'];
+
     protected $fillable = [
         'item_id',
+        'chapter_recording_id',
         'filename',
         'path',
         'mime_type',
@@ -52,7 +55,11 @@ class Media extends Model
                 $media->duration_seconds = null;
             }
         });
-        static::created(fn (Media $media) => \App\Jobs\ExtractMediaMetadata::dispatch($media->id));
+        static::created(function (Media $media) {
+            if (! $media->isChapterIndex()) {
+                \App\Jobs\ExtractMediaMetadata::dispatch($media->id);
+            }
+        });
         static::updated(function (Media $media) {
             if ($media->wasChanged(['path', 'filename', 'mime_type', 'format', 'is_transcript'])) {
                 \App\Jobs\ExtractMediaMetadata::dispatch($media->id);
@@ -65,6 +72,37 @@ class Media extends Model
         return $this->belongsTo(Item::class);
     }
 
+    public function chapterIndex()
+    {
+        return $this->hasOne(self::class, 'chapter_recording_id');
+    }
+
+    public function isChapterIndex(): bool
+    {
+        return $this->chapter_recording_id !== null;
+    }
+
+    public function isRecording(): bool
+    {
+        return (str_starts_with($this->mime_type, 'audio/') || str_starts_with($this->mime_type, 'video/'))
+            && ! $this->isChapterIndex()
+            && ! \App\Services\TranscriptStorage::isTranscript($this);
+    }
+
+    public function isVisibleTo(?User $user): bool
+    {
+        $visibility = $this->metadata['visibility'] ?? 'public';
+
+        return $user?->isAdmin()
+            || $visibility === 'public'
+            || ($visibility === 'authenticated' && $user !== null);
+    }
+
+    public function scopeWithoutChapterIndexes($query)
+    {
+        return $query->whereNull('chapter_recording_id');
+    }
+
     // Scopes
     public function scopeTranscripts($query)
     {
@@ -73,7 +111,7 @@ class Media extends Model
 
     public function scopeRegularMedia($query)
     {
-        return $query->where('is_transcript', false);
+        return $query->where('is_transcript', false)->withoutChapterIndexes();
     }
 
     // Processing status helpers

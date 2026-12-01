@@ -189,6 +189,13 @@
 
         <hr>
 
+        @if(session('chapterIndexStatus'))
+            <p class="alert alert-success" role="status">{{ session('chapterIndexStatus') }}</p>
+        @endif
+        @foreach($errors->getBag('chapterIndex')->all() as $error)
+            <p class="alert alert-danger" role="alert">{{ $error }}</p>
+        @endforeach
+
         {{-- Media List Container - loaded via HTMX --}}
         <div id="media-list" 
              hx-get="/items/{{ $item->id }}/media" 

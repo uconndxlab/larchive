@@ -17,22 +17,12 @@ class TranscriptSourceFactory
     public static function create(Item|Media $source): ?TranscriptSource
     {
         if ($source instanceof Item) {
-            // First try new transcripts (is_transcript=true)
-            $transcript = $source->media()->transcripts()->first();
-            
-            // If no new transcripts, check legacy transcript_id
-            if (!$transcript && $source->transcript_id) {
-                $transcript = $source->transcript;
-            }
-            
-            if (!$transcript) {
-                return null;
-            }
-            $source = $transcript;
+            $source = self::mediaFor($source);
         }
 
-        // $source is now Media
-        // Assume it's a transcript if passed to this factory
+        if (! $source || $source->isChapterIndex()) {
+            return null;
+        }
 
         // Detect format if not set (for legacy transcripts)
         $format = $source->format ?: self::detectFormat($source);
@@ -52,6 +42,12 @@ class TranscriptSourceFactory
             'txt' => new PlainTextTranscriptSource($source),
             default => null,
         };
+    }
+
+    public static function mediaFor(Item $item): ?Media
+    {
+        // Retain the legacy factory's precedence for theme callers.
+        return $item->media()->transcripts()->first() ?? ($item->transcript_id ? $item->transcript : null);
     }
 
     protected static function detectFormat(Media $media): string

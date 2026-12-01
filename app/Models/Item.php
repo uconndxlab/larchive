@@ -82,12 +82,12 @@ class Item extends Model
 
     public function media()
     {
-        return $this->hasMany(Media::class)->orderBy('sort_order');
+        return $this->hasMany(Media::class)->withoutChapterIndexes()->orderBy('sort_order');
     }
 
     public function regularMedia()
     {
-        return $this->hasMany(Media::class)->where('is_transcript', false)->orderBy('sort_order');
+        return $this->hasMany(Media::class)->regularMedia()->orderBy('sort_order');
     }
 
     public function transcripts()

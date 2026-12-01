@@ -193,6 +193,9 @@
         @endforelse
     </div>
 
+    <hr>
+    @include('items._chapter_indexes')
+
     {{-- Drag & Drop JavaScript --}}
 <script>
     // Initialize Sortable for drag-and-drop reordering

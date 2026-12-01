@@ -9,8 +9,14 @@
             <div class="mb-3">
                 @php
                     $featuredMedia = $item->featuredImage;
-                    $transcriptSource = \App\Transcripts\TranscriptSourceFactory::create($item);
+                    $sourceMedia = \App\Transcripts\TranscriptSourceFactory::mediaFor($item);
+                    $transcriptSource = $sourceMedia && $sourceMedia->item_id === $item->id && $sourceMedia->isVisibleTo(auth()->user())
+                        ? \App\Transcripts\TranscriptSourceFactory::create($sourceMedia) : null;
                     $transcriptSegments = $transcriptSource ? $transcriptSource->segments() : [];
+                    $linkedTranscript = $item->transcript;
+                    if ($linkedTranscript && ($linkedTranscript->item_id !== $item->id || $linkedTranscript->isChapterIndex() || ! $linkedTranscript->isVisibleTo(auth()->user()))) {
+                        $linkedTranscript = null;
+                    }
                 @endphp
                 @if($featuredMedia && str_starts_with($featuredMedia->mime_type, 'image/'))
                     <img src="{{ Storage::url($featuredMedia->path) }}" class="img-fluid" alt="{{ $item->title }}">
@@ -111,9 +117,9 @@
                         @foreach($videoFiles as $video)
                             <video controls class="w-100 mb-3">
                                 <source src="{{ route('media.stream', $video) }}" type="{{ $video->mime_type }}">
-                                @if($vttPath)
+                                @if($vttPath && $linkedTranscript)
                                     <track kind="subtitles" 
-                                           src="{{ route('transcripts.captions', $item->transcript) }}"
+                                           src="{{ route('transcripts.captions', $linkedTranscript) }}"
                                            srclang="en" 
                                            label="English"
                                            default>
@@ -314,26 +320,26 @@
                             <i class="bi bi-file-text"></i> Transcript
                         </h6>
                         <div>
-                            @if($item->transcript)
+                            @if($linkedTranscript)
                                 {{-- Original transcript download --}}
-                                <a href="{{ route('transcripts.download', $item->transcript) }}"
+                                <a href="{{ route('transcripts.download', $linkedTranscript) }}"
                                    class="btn btn-sm btn-outline-primary" 
-                                   download="{{ $item->transcript->filename }}">
+                                   download="{{ $linkedTranscript->filename }}">
                                     <i class="bi bi-download"></i> Download Original
-                                    @if($item->transcript->format)
-                                        ({{ strtoupper($item->transcript->format) }})
+                                    @if($linkedTranscript->format)
+                                        ({{ strtoupper($linkedTranscript->format) }})
                                     @endif
                                 </a>
                                 
                                 {{-- WebVTT download if available --}}
                                 @php
                                     $vttPath = $transcriptSource->getVttPath();
-                                    $hasVttGenerated = $vttPath && $item->transcript->format !== 'vtt';
+                                    $hasVttGenerated = $vttPath && $linkedTranscript->format !== 'vtt';
                                 @endphp
                                 @if($hasVttGenerated)
-                                    <a href="{{ route('transcripts.captions', $item->transcript) }}"
+                                    <a href="{{ route('transcripts.captions', $linkedTranscript) }}"
                                        class="btn btn-sm btn-outline-success ms-2" 
-                                       download="{{ pathinfo($item->transcript->filename, PATHINFO_FILENAME) }}.vtt">
+                                       download="{{ pathinfo($linkedTranscript->filename, PATHINFO_FILENAME) }}.vtt">
                                         <i class="bi bi-download"></i> Download WebVTT
                                     </a>
                                 @endif

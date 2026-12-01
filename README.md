@@ -49,6 +49,8 @@ php artisan test
 
 See [Transcript API documentation](docs/transcript-api.md) for extracted text, recording durations, dependencies, and backfill commands.
 
+See [Chapter indexes](docs/chapter-indexes.md) for uploads, the WebVTT profile, theme integration, and rollout steps.
+
 ## Theme installation
 
 Theme packages live under `public/themes/` and can be selected from the admin theme settings.

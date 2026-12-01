@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ChapterIndexController;
 use App\Http\Controllers\CollectionController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemOhmsController;
@@ -108,6 +109,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     // Media routes
     Route::post('items/{item}/media', [MediaController::class, 'store'])->name('items.media.store');
     Route::post('items/{item}/media/chunk', [MediaController::class, 'uploadChunk'])->name('items.media.chunk');
+    Route::post('items/{item}/chapters', [ChapterIndexController::class, 'store'])->name('items.chapters.store');
+    Route::get('items/{item}/chapters/{chapter}', [ChapterIndexController::class, 'download'])->name('items.chapters.download');
+    Route::delete('items/{item}/chapters/{chapter}', [ChapterIndexController::class, 'destroy'])->name('items.chapters.destroy');
     Route::get('items/{item}/media', [MediaController::class, 'index'])->name('items.media.index');
     Route::patch('items/{item}/media/reorder', [MediaController::class, 'reorder'])->name('items.media.reorder');
     Route::patch('media/{media}', [MediaController::class, 'update'])->name('media.update');
