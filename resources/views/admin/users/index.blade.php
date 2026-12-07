@@ -98,7 +98,7 @@
         
         @if($users->hasPages())
             <div class="mt-3">
-                {{ $users->links() }}
+                {{ $users->onEachSide(1)->links('pagination::bootstrap-5') }}
             </div>
         @endif
     </div>

@@ -205,7 +205,7 @@
 
 @if($items->hasPages())
     <div class="mt-4">
-        {{ $items->links() }}
+        {{ $items->onEachSide(1)->links('pagination::bootstrap-5') }}
     </div>
 @endif
 @endsection
