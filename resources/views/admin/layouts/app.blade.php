@@ -8,11 +8,12 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    @stack('head')
 </head>
 <body>
     @include('partials.admin-nav')
 
-    <main class="container py-4">
+    <main class="@yield('main-class', 'container py-4')">
         @include('partials.flash')
         @yield('content')
     </main>

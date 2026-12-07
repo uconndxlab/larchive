@@ -21,7 +21,7 @@
             </div>
         @endif
 
-        <form action="{{ route('items.ohms.store', $item) }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('items.ohms.store', ['item' => $item, 'workspace' => $workspace ?? []]) }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="row align-items-end">
                 <div class="col-md-9">

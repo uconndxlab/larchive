@@ -1,17 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $workspace = $workspace ?? [];
+    $workspaceBack = $workspace ? route('admin.items.workspace', $workspace) : route('items.index');
+@endphp
 <div class="container-fluid">
     <div class="row mb-3">
         <div class="col">
             <div class="d-flex justify-content-between align-items-center">
                 <h2>Create New Item</h2>
-                <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">Back to Items</a>
+                <a href="{{ $workspaceBack }}" class="btn btn-outline-secondary">{{ $workspace ? 'Back to Workspace' : 'Back to Items' }}</a>
             </div>
         </div>
     </div>
 
-    <form action="{{ route('items.store') }}" method="POST" enctype="multipart/form-data">
+    <form action="{{ route('items.store', ['workspace' => $workspace]) }}" method="POST" enctype="multipart/form-data">
         @csrf
         
         <div class="row">
@@ -37,7 +41,7 @@
                                 After creating, you can upload media files on the edit page.
                             </div>
                             <div class="d-flex gap-2">
-                                <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">Cancel</a>
+                                <a href="{{ $workspaceBack }}" class="btn btn-outline-secondary">Cancel</a>
                                 <button type="submit" class="btn btn-primary">Create Item & Continue</button>
                             </div>
                         </div>

@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
 @section('content')
+@php
+    $workspace = $workspace ?? [];
+    $workspaceBack = $workspace ? route('admin.items.workspace', $workspace) : route('items.index');
+@endphp
 <div class="container-fluid">
     <div class="row mb-4">
         {{-- Left Column: Featured Image and Title --}}
@@ -36,12 +40,12 @@
             {{-- Edit/Back Buttons --}}
             <div class="d-flex gap-2 mb-3">
                 @can('update', $item)
-                    <a href="{{ route('items.edit', $item) }}" class="btn btn-sm btn-primary">
+                    <a href="{{ route('items.edit', ['item' => $item, 'workspace' => $workspace]) }}" class="btn btn-sm btn-primary">
                         <i class="bi bi-pencil"></i> Edit
                     </a>
                 @endcan
-                <a href="{{ route('items.index') }}" class="btn btn-sm btn-outline-secondary">
-                    <i class="bi bi-arrow-left"></i> Back
+                <a href="{{ $workspaceBack }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> {{ $workspace ? 'Back to Workspace' : 'Back' }}
                 </a>
             </div>
 

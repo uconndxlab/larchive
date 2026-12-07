@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Models\Collection;
 use App\Models\Concerns\DublinCore;
+use App\Support\ItemWorkspace;
 use App\Http\Controllers\Concerns\SyncsTerms;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -16,47 +17,6 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 class ItemController extends Controller
 {
     use AuthorizesRequests, SyncsTerms;
-    
-    /**
-     * Display the admin workspace for items with status filtering.
-     */
-    public function workspace()
-    {
-        $this->authorize('viewAny', Item::class);
-
-        $status = request('status', 'draft');
-        $query = Item::with(['collection', 'media']);
-
-        // Filter by status
-        if (in_array($status, ['draft', 'in_review', 'published', 'archived'])) {
-            $query->withStatus($status);
-        }
-
-        // Search filter
-        if (request('search')) {
-            $query->where('title', 'like', '%' . request('search') . '%');
-        }
-
-        // Collection filter
-        if (request('collection_id')) {
-            $query->where('collection_id', request('collection_id'));
-        }
-
-        $items = $query->latest()->paginate(20)->appends(request()->query());
-
-        // Get collection options for filter
-        $collections = Collection::orderBy('title')->get();
-
-        // Count items by status for tabs
-        $statusCounts = [
-            'draft' => Item::where('status', 'draft')->count(),
-            'in_review' => Item::where('status', 'in_review')->count(),
-            'published' => Item::where('status', 'published')->count(),
-            'archived' => Item::where('status', 'archived')->count(),
-        ];
-
-        return view('admin.items.workspace', compact('items', 'status', 'collections', 'statusCounts'));
-    }
     
     /**
      * Display a listing of the resource.
@@ -105,7 +65,8 @@ class ItemController extends Controller
         $this->authorize('create', Item::class);
         
         $collections = Collection::orderBy('title')->get();
-        return view('items.create', compact('collections'));
+        $workspace = ItemWorkspace::returnState(request()->query('workspace'));
+        return view('items.create', compact('collections', 'workspace'));
     }
 
     /**
@@ -211,7 +172,9 @@ class ItemController extends Controller
         // Sync taxonomy terms
         $this->syncTerms($item, $request);
 
-        return redirect()->route('items.edit', $item)
+        $workspace = ItemWorkspace::returnState($request->query('workspace'));
+
+        return redirect()->route('items.edit', ['item' => $item, 'workspace' => $workspace])
             ->with('success', 'Item created successfully. You can now add media files.');
     }
 
@@ -223,7 +186,8 @@ class ItemController extends Controller
         $this->authorize('view', $item);
         
         $item->load(['collection', 'media', 'metadata', 'terms.taxonomy']);
-        return view('items.show', compact('item'));
+        $workspace = auth()->user()?->isAdmin() ? ItemWorkspace::returnState(request()->query('workspace')) : [];
+        return view('items.show', compact('item', 'workspace'));
     }
 
     /**
@@ -235,7 +199,8 @@ class ItemController extends Controller
         
         $item->load(['creator', 'updater']);
         $collections = Collection::orderBy('title')->get();
-        return view('items.edit', compact('item', 'collections'));
+        $workspace = ItemWorkspace::returnState(request()->query('workspace'));
+        return view('items.edit', compact('item', 'collections', 'workspace'));
     }
 
     /**
@@ -271,23 +236,13 @@ class ItemController extends Controller
         ]);
 
         // Check if user can change status to published/archived
-        if (in_array($validated['status'], ['published', 'archived']) && $item->status !== $validated['status']) {
+        if ($item->requiresPublishPermission($validated['status'])) {
             $this->authorize('publish', $item);
         }
 
         $validated['slug'] = $validated['slug'] ?? Str::slug($validated['title']);
         
-        // Update published_at based on status transitions
-        if ($validated['status'] === 'published' && $item->status !== 'published') {
-            // Transitioning to published: set timestamp
-            $validated['published_at'] = now();
-        } elseif ($validated['status'] !== 'published') {
-            // Not published: clear timestamp
-            $validated['published_at'] = null;
-        }
-        // If already published and staying published, keep existing published_at
-
-        $item->update($validated);
+        $item->update(array_merge($validated, $item->statusAttributes($validated['status'])));
 
         // Handle featured image removal
         if ($request->input('remove_featured_image')) {
@@ -364,7 +319,9 @@ class ItemController extends Controller
         // Sync taxonomy terms
         $this->syncTerms($item, $request);
 
-        return redirect()->route('items.edit', $item)
+        $workspace = ItemWorkspace::returnState($request->query('workspace'));
+
+        return redirect()->route('items.edit', ['item' => $item, 'workspace' => $workspace])
             ->with('success', 'Item updated successfully.');
     }
 
@@ -567,7 +524,9 @@ class ItemController extends Controller
         
         $item->delete();
 
-        return redirect()->route('items.index')
+        $workspace = ItemWorkspace::returnState(request()->query('workspace'));
+
+        return redirect()->route($workspace ? 'admin.items.workspace' : 'items.index', $workspace)
             ->with('success', 'Item deleted successfully.');
     }
 }

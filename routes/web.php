@@ -14,6 +14,7 @@ use App\Http\Controllers\SiteNoticeController;
 use App\Http\Controllers\TaxonomyController;
 use App\Http\Controllers\TermController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Admin\ItemWorkspaceController;
 use App\Http\Controllers\Admin\ThemeController;
 use Illuminate\Support\Facades\Route;
 
@@ -91,7 +92,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::delete('collections/{collection}', [CollectionController::class, 'destroy'])->name('collections.destroy');
 
     // Item management
-    Route::get('admin/items/workspace', [ItemController::class, 'workspace'])->name('admin.items.workspace');
+    Route::get('admin/items/workspace', [ItemWorkspaceController::class, 'index'])->name('admin.items.workspace');
+    Route::post('admin/items/workspace/bulk/review', [ItemWorkspaceController::class, 'review'])->name('admin.items.workspace.bulk.review');
+    Route::post('admin/items/workspace/bulk', [ItemWorkspaceController::class, 'apply'])->name('admin.items.workspace.bulk.apply');
     Route::get('items/create', [ItemController::class, 'create'])->name('items.create');
     Route::post('items', [ItemController::class, 'store'])->name('items.store');
     Route::get('items/{item}/edit', [ItemController::class, 'edit'])->name('items.edit');

@@ -1,3 +1,6 @@
+@php
+    $workspace = $workspace ?? \App\Support\ItemWorkspace::returnState(request()->query('workspace'));
+@endphp
 <div id="media-list">
     <div class="list-group" id="media-sortable">
         @forelse($item->media->sortBy('sort_order') as $media)
@@ -56,7 +59,7 @@
 
                     {{-- Combined Edit Form --}}
                     <form 
-                        hx-patch="{{ route('media.update', $media) }}" 
+                        hx-patch="{{ route('media.update', ['media' => $media, 'workspace' => $workspace]) }}"
                         hx-trigger="change from:.auto-save-field delay:500ms"
                         hx-swap="none"
                         hx-indicator=".save-indicator-{{ $media->id }}"
@@ -159,7 +162,7 @@
                         
                         {{-- @if(!$media->is_featured)
                             <form 
-                                hx-patch="{{ route('media.update', $media) }}" 
+                                hx-patch="{{ route('media.update', ['media' => $media, 'workspace' => $workspace]) }}"
                                 hx-target="#media-list" 
                                 hx-swap="outerHTML"
                             >
@@ -172,7 +175,7 @@
                         @endif --}}
 
                         <form 
-                            hx-delete="{{ route('media.destroy', $media) }}" 
+                            hx-delete="{{ route('media.destroy', ['media' => $media, 'workspace' => $workspace]) }}"
                             hx-target="#media-list" 
                             hx-swap="outerHTML"
                             hx-confirm="Delete this file?"

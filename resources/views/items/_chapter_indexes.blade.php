@@ -32,7 +32,7 @@
                 </details>
                 <div class="d-flex gap-2 mb-3">
                     <a class="btn btn-sm btn-outline-secondary" href="{{ route('items.chapters.download', [$item, $chapter]) }}">Download original</a>
-                    <form method="POST" action="{{ route('items.chapters.destroy', [$item, $chapter]) }}">
+                    <form method="POST" action="{{ route('items.chapters.destroy', ['item' => $item, 'chapter' => $chapter, 'workspace' => $workspace ?? []]) }}">
                         @csrf
                         @method('DELETE')
                         <button class="btn btn-sm btn-outline-danger" type="submit">Remove index</button>
@@ -42,7 +42,7 @@
                 <p class="text-muted mb-2">No chapter index attached.</p>
             @endif
 
-            <form method="POST" action="{{ route('items.chapters.store', $item) }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('items.chapters.store', ['item' => $item, 'workspace' => $workspace ?? []]) }}" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="recording_id" value="{{ $recording->id }}">
                 <label for="chapter-index-{{ $recording->id }}" class="form-label">

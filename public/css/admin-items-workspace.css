@@ -1,0 +1,69 @@
+.workspace-tabs {
+    white-space: nowrap;
+}
+
+.workspace-table > :not(caption) > * > * {
+    padding: .4rem .5rem;
+    overflow-wrap: anywhere;
+}
+
+.workspace-table th:nth-child(2) {
+    width: 38%;
+}
+
+.workspace-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.workspace-thumbnail {
+    flex: 0 0 2.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+.workspace-menu {
+    min-width: 2rem;
+}
+
+.workspace-indicator {
+    display: inline-flex;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    width: 1.4rem;
+    height: 1.4rem;
+    background: var(--bs-tertiary-bg);
+    border-radius: var(--bs-border-radius-sm);
+}
+
+.workspace-indicator-missing::after {
+    position: absolute;
+    width: 85%;
+    height: 1px;
+    content: "";
+    background: currentColor;
+    transform: rotate(-45deg);
+}
+
+.workspace-pagination .d-sm-flex {
+    flex-wrap: wrap;
+    column-gap: 1rem;
+}
+
+.workspace-pagination .pagination {
+    flex-wrap: wrap;
+}
+
+@media (max-width: 991.98px) {
+    .workspace-table th:nth-child(2) {
+        width: auto;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .workspace-tabs .nav-link {
+        padding: .45rem .5rem;
+        font-size: .875rem;
+    }
+}

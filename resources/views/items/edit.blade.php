@@ -1,11 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-@php($showMediaTab = $errors->getBag('chapterIndex')->any() || session()->has('chapterIndexStatus'))
+@php
+    $workspace = $workspace ?? [];
+    $workspaceBack = $workspace ? route('admin.items.workspace', $workspace) : route('items.index');
+    $showMediaTab = $errors->getBag('chapterIndex')->any() || session()->has('chapterIndexStatus');
+@endphp
 <div class="container-fluid">
     <div class="row mb-3">
         <div class="col">
-            <div class="d-flex justify-content-between align-items-center">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <div>
                     <h2>Edit Item: {{ $item->title }}</h2>
                     <div class="mt-2">
@@ -20,8 +24,8 @@
                     </div>
                 </div>
                 <div class="btn-group">
-                    <a href="{{ route('items.show', $item) }}" class="btn btn-outline-secondary">View Item</a>
-                    <a href="{{ route('items.index') }}" class="btn btn-outline-secondary">Back to List</a>
+                    <a href="{{ route('items.show', ['item' => $item, 'workspace' => $workspace]) }}" class="btn btn-outline-secondary">View Item</a>
+                    <a href="{{ $workspaceBack }}" class="btn btn-outline-secondary">{{ $workspace ? 'Back to Workspace' : 'Back to List' }}</a>
                 </div>
             </div>
         </div>
@@ -54,7 +58,7 @@
                 {{-- Item Details Tab --}}
                 <div @class(['tab-pane fade', 'show active' => ! $showMediaTab]) id="details" role="tabpanel" aria-labelledby="details-tab">
                     {{-- Main Item Edit Form --}}
-                    <form id="item-edit-form" action="{{ route('items.update', $item) }}" method="POST"
+                    <form id="item-edit-form" action="{{ route('items.update', ['item' => $item, 'workspace' => $workspace]) }}" method="POST"
                         enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
@@ -68,7 +72,7 @@
                         <div class="card">
                             <div class="card-body">
                                 <div class="d-flex gap-2 justify-content-end">
-                                    <a href="{{ route('items.show', $item) }}"
+                                    <a href="{{ route('items.show', ['item' => $item, 'workspace' => $workspace]) }}"
                                         class="btn btn-outline-secondary">Cancel</a>
                                     <button type="submit" form="item-edit-form" class="btn btn-primary">Save
                                         Changes</button>
@@ -99,7 +103,7 @@
                             <button type="submit" form="item-edit-form" class="btn btn-primary">
                                 Save Changes
                             </button>
-                            <a href="{{ route('items.show', $item) }}" class="btn btn-outline-secondary">
+                            <a href="{{ $workspace ? $workspaceBack : route('items.show', $item) }}" class="btn btn-outline-secondary">
                                 Cancel
                             </a>
                             @else
@@ -135,7 +139,7 @@
                     <div class="card-body">
                         <p class="card-text small">Deleting this item will also delete all associated media and
                             metadata.</p>
-                        <form action="{{ route('items.destroy', $item) }}" method="POST"
+                        <form action="{{ route('items.destroy', ['item' => $item, 'workspace' => $workspace]) }}" method="POST"
                             onsubmit="return confirm('Are you sure you want to delete this item and all its media/metadata?')">
                             @csrf
                             @method('DELETE')

@@ -1,5 +1,5 @@
 {{-- Standalone form for media uploads (outside parent form) --}}
-<form hx-post="/items/{{ $item->id }}/media" 
+<form hx-post="{{ route('items.media.store', ['item' => $item, 'workspace' => $workspace ?? []]) }}"
       hx-target="#media-list" 
       hx-swap="outerHTML"
       hx-encoding="multipart/form-data"
@@ -146,7 +146,7 @@
                                 const mediaList = document.getElementById('media-list');
                                 if (mediaList) {
                                     // Trigger HTMX to reload the media list
-                                    htmx.ajax('GET', `/items/${itemId}/media`, {
+                                    htmx.ajax('GET', @js(route('items.media.index', ['item' => $item, 'workspace' => $workspace ?? []])), {
                                         target: '#media-list',
                                         swap: 'outerHTML'
                                     });
@@ -198,7 +198,7 @@
 
         {{-- Media List Container - loaded via HTMX --}}
         <div id="media-list" 
-             hx-get="/items/{{ $item->id }}/media" 
+             hx-get="{{ route('items.media.index', ['item' => $item, 'workspace' => $workspace ?? []]) }}"
              hx-trigger="load" 
              hx-swap="outerHTML">
             <div class="text-center py-4">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Item;
 use App\Services\OhmsImporter;
+use App\Support\ItemWorkspace;
 use Illuminate\Http\Request;
 
 class ItemOhmsController extends Controller
@@ -33,7 +34,7 @@ class ItemOhmsController extends Controller
             $this->importer->import($item, $tempPath);
 
             return redirect()
-                ->route('items.edit', $item)
+                ->route('items.edit', ['item' => $item, 'workspace' => ItemWorkspace::returnState($request->query('workspace'))])
                 ->with('success', 'OHMS XML imported successfully');
                 
         } catch (\Exception $e) {

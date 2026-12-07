@@ -241,6 +241,24 @@ class Item extends Model
         return $query->where('status', 'published');
     }
 
+    public function requiresPublishPermission(string $status): bool
+    {
+        return $this->status !== $status && in_array($status, ['published', 'archived'], true);
+    }
+
+    public function statusAttributes(string $status): array
+    {
+        $attributes = ['status' => $status];
+
+        if ($status !== 'published') {
+            $attributes['published_at'] = null;
+        } elseif ($this->status !== 'published') {
+            $attributes['published_at'] = now();
+        }
+
+        return $attributes;
+    }
+
     /**
      * Get list of unattached uploads from the incoming directory.
      * Returns array of file info: ['name' => filename, 'size' => bytes, 'modified' => timestamp]

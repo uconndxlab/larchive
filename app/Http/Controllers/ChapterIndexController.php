@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Models\Media;
 use App\Transcripts\ChapterVttParser;
+use App\Support\ItemWorkspace;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -86,7 +87,7 @@ class ChapterIndexController extends Controller
             throw ValidationException::withMessages(['chapter_index' => 'The chapter index could not be saved.'])->errorBag('chapterIndex');
         }
 
-        return redirect()->route('items.edit', $item)->with('chapterIndexStatus', 'Chapter index saved.');
+        return redirect()->route('items.edit', ['item' => $item, 'workspace' => ItemWorkspace::returnState($request->query('workspace'))])->with('chapterIndexStatus', 'Chapter index saved.');
     }
 
     public function download(Item $item, Media $chapter)
@@ -103,13 +104,13 @@ class ChapterIndexController extends Controller
         ]);
     }
 
-    public function destroy(Item $item, Media $chapter)
+    public function destroy(Request $request, Item $item, Media $chapter)
     {
         $this->authorize('update', $item);
         $this->authorizeChapter($item, $chapter);
         $chapter->delete();
 
-        return redirect()->route('items.edit', $item)->with('chapterIndexStatus', 'Chapter index removed.');
+        return redirect()->route('items.edit', ['item' => $item, 'workspace' => ItemWorkspace::returnState($request->query('workspace'))])->with('chapterIndexStatus', 'Chapter index removed.');
     }
 
     private function authorizeChapter(Item $item, Media $chapter): void
