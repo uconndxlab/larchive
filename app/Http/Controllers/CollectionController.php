@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Collection;
 use App\Http\Controllers\Concerns\SyncsTerms;
+use App\Models\User;
+use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
@@ -24,19 +26,15 @@ class CollectionController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $query = Collection::visibleTo($user);
-
-        // Keep unpublished collections out of public browsing, while allowing
-        // administrators to manage and review every collection state.
-        if (!$user || !$user->isAdmin()) {
-            $query->published();
-        }
+        $query = Collection::published()->visibleTo($user)->withCount([
+            'items' => $this->collectionStories($user),
+        ]);
 
         if (request('search')) {
             $query->where('title', 'like', '%' . request('search') . '%');
         }
 
-        $collections = $query->latest()->paginate(20);
+        $collections = $query->latest()->orderByDesc('id')->paginate(20)->withQueryString();
 
         // Return partial for HTMX requests
         if (request()->header('HX-Request')) {
@@ -88,18 +86,14 @@ class CollectionController extends Controller
     {
         $this->authorize('view', $collection);
         
-        $user = Auth::user();
-
-        // Public visitors only receive published items. Administrators have
-        // already passed the collection policy above and can review drafts.
-        $collection->load(['items' => function ($query) use ($user) {
-            $query->visibleTo($user);
-
-            if (!$user || !$user->isAdmin()) {
-                $query->published();
-            }
-        }]);
+        $collection->load(['items' => $this->collectionStories(Auth::user())]);
         return view('collections.show', compact('collection'));
+    }
+
+    private function collectionStories(?User $user): Closure
+    {
+        return static fn ($items) => $items->visibleTo($user)
+            ->when(! $user?->isAdmin(), static fn ($query) => $query->published());
     }
 
     public function cover(Collection $collection)
