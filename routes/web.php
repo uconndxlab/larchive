@@ -84,6 +84,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('admin', fn () => redirect()->route('admin.items.workspace'))->name('admin.dashboard');
 
     // Collection management
+    Route::get('admin/collections', [CollectionController::class, 'manage'])->name('admin.collections.index');
     Route::get('collections/create', [CollectionController::class, 'create'])->name('collections.create');
     Route::post('collections', [CollectionController::class, 'store'])->name('collections.store');
     Route::get('collections/{collection}/edit', [CollectionController::class, 'edit'])->name('collections.edit');
@@ -191,6 +192,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 // Public browsing routes - use visibility scopes to filter content
 // These MUST come after admin routes to avoid /items/create being matched as /items/{item}
 Route::get('collections', [CollectionController::class, 'index'])->name('collections.index');
+Route::get('collections/{collection}/cover', [CollectionController::class, 'cover'])->name('collections.cover');
 Route::get('collections/{collection}', [CollectionController::class, 'show'])->name('collections.show');
 Route::get('items', [ItemController::class, 'index'])->name('items.index');
 Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');

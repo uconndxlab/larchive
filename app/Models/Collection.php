@@ -17,6 +17,7 @@ class Collection extends Model
         'visibility',
         'status',
         'description',
+        'cover_image',
         'published_at',
         'created_by',
         'updated_by',

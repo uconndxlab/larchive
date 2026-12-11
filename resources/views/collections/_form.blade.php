@@ -34,8 +34,8 @@
             @enderror
         </div>
 
-        <div class="mb-0">
-            <label for="description" class="form-label">Description</label>
+        <div class="mb-3">
+            <label for="description" class="form-label">Short description</label>
             <textarea 
                 class="form-control @error('description') is-invalid @enderror" 
                 id="description" 
@@ -46,6 +46,25 @@
             @error('description')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
+        </div>
+
+        <div>
+            <label for="cover_image" class="form-label">Cover image</label>
+            @if(!empty($collection?->cover_image))
+                <div class="mb-2">
+                    <img src="{{ route('collections.cover', $collection) }}" class="img-thumbnail" width="160" alt="Current collection cover">
+                </div>
+            @endif
+            <input type="file" name="cover_image" id="cover_image" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp"
+                class="form-control @error('cover_image') is-invalid @enderror" aria-describedby="cover-image-help">
+            <p id="cover-image-help" class="form-text mb-0">Maximum file size is 2 MB.</p>
+            @error('cover_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            @if(!empty($collection?->cover_image))
+                <div class="form-check mt-2">
+                    <input type="checkbox" class="form-check-input" name="remove_cover_image" id="remove_cover_image" value="1" @checked(old('remove_cover_image'))>
+                    <label for="remove_cover_image" class="form-check-label">Remove current image</label>
+                </div>
+            @endif
         </div>
     </div>
 </div>

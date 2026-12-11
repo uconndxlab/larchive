@@ -7,7 +7,13 @@ use App\Http\Controllers\Concerns\SyncsTerms;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CollectionController extends Controller
 {
@@ -50,6 +56,18 @@ class CollectionController extends Controller
         return view('collections.create');
     }
 
+    public function manage(Request $request)
+    {
+        $this->authorize('viewAny', Collection::class);
+
+        $search = $request->validate(['search' => 'nullable|string|max:255'])['search'] ?? null;
+        $collections = Collection::query()
+            ->when($search !== null, fn ($query) => $query->where('title', 'like', '%'.$search.'%'))
+            ->orderBy('title')->orderBy('id')->paginate(20)->withQueryString();
+
+        return view('admin.collections.index', compact('collections', 'search'));
+    }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -57,25 +75,9 @@ class CollectionController extends Controller
     {
         $this->authorize('create', Collection::class);
         
-        $validated = $request->validate([
-            'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:collections,slug',
-            'description' => 'nullable|string',
-            'visibility' => 'required|in:public,authenticated,hidden',
-            'status' => 'required|in:draft,in_review,published,archived',
-        ]);
+        $this->saveCollection($request, new Collection);
 
-        $validated['slug'] = $validated['slug'] ?? Str::slug($validated['title']);
-        
-        // Set published_at based on status
-        $validated['published_at'] = $validated['status'] === 'published' ? now() : null;
-
-        $collection = Collection::create($validated);
-
-        // Sync taxonomy terms
-        $this->syncTerms($collection, $request);
-
-        return redirect()->route('collections.index')
+        return redirect()->route('admin.collections.index')
             ->with('success', 'Collection created successfully.');
     }
 
@@ -100,6 +102,19 @@ class CollectionController extends Controller
         return view('collections.show', compact('collection'));
     }
 
+    public function cover(Collection $collection)
+    {
+        $this->authorize('view', $collection);
+
+        $disk = Storage::disk('local');
+        abort_unless($collection->cover_image && $disk->exists($collection->cover_image), 404);
+
+        return $disk->response($collection->cover_image, null, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /**
      * Show the form for editing the specified resource.
      */
@@ -118,30 +133,68 @@ class CollectionController extends Controller
     {
         $this->authorize('update', $collection);
         
+        $this->saveCollection($request, $collection);
+
+        return redirect()->route('admin.collections.index')
+            ->with('success', 'Collection updated successfully.');
+    }
+
+    private function saveCollection(Request $request, Collection $collection): void
+    {
+        if (! $request->filled('slug') && is_string($request->input('title'))) {
+            $request->merge(['slug' => Str::slug(Str::limit($request->input('title'), 255, ''))]);
+        }
+
+        $slugRule = Rule::unique('collections', 'slug');
+        if ($collection->exists) {
+            $slugRule->ignore($collection);
+        }
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'slug' => 'nullable|string|max:255|unique:collections,slug,' . $collection->id,
+            'slug' => ['required', 'string', 'max:255', $slugRule],
             'description' => 'nullable|string',
             'visibility' => 'required|in:public,authenticated,hidden',
             'status' => 'required|in:draft,in_review,published,archived',
+            'cover_image' => 'nullable|image|max:2048',
+            'remove_cover_image' => 'sometimes|boolean',
         ]);
 
-        $validated['slug'] = $validated['slug'] ?? Str::slug($validated['title']);
-        
-        // Update published_at based on status transitions
-        if ($validated['status'] === 'published' && $collection->status !== 'published') {
-            $validated['published_at'] = now();
-        } elseif ($validated['status'] !== 'published') {
-            $validated['published_at'] = null;
+        $newCover = null;
+        if ($request->hasFile('cover_image')) {
+            $newCover = $request->file('cover_image')->store('collection-covers', 'local');
+            if ($newCover === false) {
+                throw ValidationException::withMessages(['cover_image' => 'The cover image could not be saved.']);
+            }
         }
 
-        $collection->update($validated);
+        $attributes = Arr::except($validated, ['cover_image', 'remove_cover_image']);
+        try {
+            $oldCover = DB::transaction(function () use ($collection, $attributes, $newCover, $request) {
+                if ($collection->exists) {
+                    $collection = Collection::query()->lockForUpdate()->findOrFail($collection->id);
+                }
+                $previousCover = $collection->cover_image;
+                $attributes['published_at'] = $attributes['status'] === 'published'
+                    ? ($collection->status === 'published' ? $collection->published_at : now())
+                    : null;
+                if ($newCover !== null || $request->boolean('remove_cover_image')) {
+                    $attributes['cover_image'] = $newCover;
+                }
+                $collection->fill($attributes)->save();
+                $this->syncTerms($collection, $request);
 
-        // Sync taxonomy terms
-        $this->syncTerms($collection, $request);
+                return $previousCover !== $collection->cover_image ? $previousCover : null;
+            });
+        } catch (Throwable $exception) {
+            if ($newCover !== null) {
+                Storage::disk('local')->delete($newCover);
+            }
+            throw $exception;
+        }
 
-        return redirect()->route('collections.index')
-            ->with('success', 'Collection updated successfully.');
+        if ($oldCover !== null) {
+            Storage::disk('local')->delete($oldCover);
+        }
     }
 
     /**
@@ -153,7 +206,7 @@ class CollectionController extends Controller
         
         $collection->delete();
 
-        return redirect()->route('collections.index')
+        return redirect()->route('admin.collections.index')
             ->with('success', 'Collection deleted successfully.');
     }
 }
