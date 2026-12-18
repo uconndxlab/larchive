@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('admin.layouts.app')
 
 @section('content')
 <div class="row">
@@ -8,11 +8,11 @@
                 <h5 class="mb-0">Edit Collection</h5>
                 <div class="btn-group">
                     <a href="{{ route('collections.show', $collection) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                    <a href="{{ route('collections.index') }}" class="btn btn-sm btn-outline-secondary">Back to List</a>
+                    <a href="{{ route('admin.collections.index') }}" class="btn btn-sm btn-outline-secondary">Back to List</a>
                 </div>
             </div>
             <div class="card-body">
-                <form action="{{ route('collections.update', $collection) }}" method="POST">
+                <form action="{{ route('collections.update', $collection) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
                     
@@ -20,7 +20,7 @@
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Update Collection</button>
-                        <a href="{{ route('collections.show', $collection) }}" class="btn btn-secondary">Cancel</a>
+                        <a href="{{ route('admin.collections.index') }}" class="btn btn-secondary">Cancel</a>
                     </div>
                 </form>
             </div>

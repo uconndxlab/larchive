@@ -9,6 +9,12 @@
     </div>
 </div>
 
+@if($collection->cover_image)
+    <figure class="mb-4">
+        <img src="{{ route('collections.cover', $collection) }}" class="img-fluid rounded" alt="{{ $collection->title }} cover">
+    </figure>
+@endif
+
 <div class="row">
     <div class="col-md-8">
         <div class="card mb-4">

@@ -40,6 +40,11 @@
 
                         @if(Auth::user()->isAdmin())
                             <li class="nav-item">
+                                <a class="nav-link" href="{{ route('admin.collections.index') }}">
+                                    <i class="bi bi-collection" aria-hidden="true"></i> Collections
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" href="{{ route('admin.users.index') }}">
                                     <i class="bi bi-people"></i> Users
                                 </a>
