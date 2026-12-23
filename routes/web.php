@@ -65,6 +65,12 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
+Route::get('about', function () {
+    abort_unless(view()->exists('about'), 404);
+
+    return view('about');
+})->name('about');
+
 // Public route for acknowledging the site notice
 Route::post('notice/acknowledge', [SiteNoticeController::class, 'acknowledge'])->name('notice.acknowledge');
 
